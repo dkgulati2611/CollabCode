@@ -3,8 +3,9 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const axios = require('axios');
-const connectDB = require('./utils/db');
+const prisma = require('../utils/prisma');
 const authRouter = require('./routes/auth');
+const bcrypt = require('bcrypt');
 
 const app = express();
 const server = http.createServer(app);
@@ -19,26 +20,55 @@ app.use(cors());
 app.use(express.json());
 app.use('/api', authRouter);
 
-connectDB().then(() => console.log('MongoDB connected')).catch(err => console.error('MongoDB connection error:', err));
-
-let roomCodes = {};
-
 io.on('connection', (socket) => {
   let currentRoom = null;
+  let currentUser = null;
 
-  socket.on('joinRoom', (roomId) => {
-    if (currentRoom) {
-      socket.leave(currentRoom);
+  // Join room with password and userId
+  socket.on('joinRoom', async ({ roomId, userId, password = '123' }) => {
+    try {
+      const room = await prisma.room.findUnique({ where: { roomId } });
+      if (!room) {
+        socket.emit('joinError', 'Room not found.');
+        return;
+      }
+      if (room.password !== password) {
+        socket.emit('joinError', 'Invalid room password.');
+        return;
+      }
+      // Add user to room's userIds and room to user's roomIds if not already present
+      if (userId) {
+        const user = await prisma.user.findUnique({ where: { id: userId } });
+        if (user) {
+          if (!room.userIds.includes(userId)) {
+            await prisma.room.update({
+              where: { roomId },
+              data: { userIds: { push: userId } }
+            });
+          }
+          if (!user.roomIds.includes(roomId)) {
+            await prisma.user.update({
+              where: { id: userId },
+              data: { roomIds: { push: roomId } }
+            });
+          }
+          currentUser = user;
+        }
+      }
+      if (currentRoom) {
+        socket.leave(currentRoom);
+      }
+      currentRoom = roomId;
+      socket.join(roomId);
+      socket.emit('codeUpdate', room.code || '');
+    } catch (err) {
+      socket.emit('joinError', 'Error joining room.');
     }
-    currentRoom = roomId;
-    socket.join(roomId);
-    if (!roomCodes[roomId]) roomCodes[roomId] = '';
-    socket.emit('codeUpdate', roomCodes[roomId]);
   });
 
-  socket.on('codeChange', (newCode) => {
+  socket.on('codeChange', async (newCode) => {
     if (!currentRoom) return;
-    roomCodes[currentRoom] = newCode;
+    await prisma.room.update({ where: { roomId: currentRoom }, data: { code: newCode } });
     socket.to(currentRoom).emit('codeUpdate', newCode);
   });
 
@@ -46,7 +76,6 @@ io.on('connection', (socket) => {
     if (!currentRoom) return;
     console.log('Received runCode:', { language, code: code.slice(0, 30), room: currentRoom });
     try {
-      // Expanded language map for multi-language support
       const langMap = {
         javascript: { language: 'javascript', version: '18.15.0' },
         python: { language: 'python3', version: '3.10.0' },
@@ -63,7 +92,6 @@ io.on('connection', (socket) => {
         scala: { language: 'scala', version: '3.0.0' },
         perl: { language: 'perl', version: '5.32.1' },
         r: { language: 'r', version: '4.0.4' },
-        // Add more as needed
       };
       const { language: pistonLang, version } = langMap[language] || langMap.javascript;
       const response = await axios.post('https://emkc.org/api/v2/piston/execute', {

@@ -43,6 +43,7 @@ export default function Home() {
   const socketRef = useRef<any>(null);
   const isRemoteUpdate = useRef(false);
   const [showJoin, setShowJoin] = useState(true);
+  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
     const id = getRoomIdFromUrl();
@@ -69,6 +70,17 @@ export default function Home() {
     };
   }, [joined, roomId]);
 
+  useEffect(() => {
+    // Check for JWT token in localStorage to determine if user is signed in
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('token');
+      if (token) {
+        // Optionally decode token for user info, here just set as authenticated
+        setUser({ token });
+      }
+    }
+  }, []);
+
   const handleEditorChange = (value: string | undefined) => {
     if (isRemoteUpdate.current) {
       isRemoteUpdate.current = false;
@@ -84,10 +96,11 @@ export default function Home() {
     socketRef.current.emit("runCode", { code, language });
   };
 
-  const handleJoin = (roomId: string) => {
+  const handleJoin = (roomId: string, userObj?: any) => {
     setRoomId(roomId);
     setJoined(true);
     setShowJoin(false);
+    if (userObj) setUser(userObj);
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       url.searchParams.set("room", roomId);
@@ -103,7 +116,7 @@ export default function Home() {
       <div style={{ position: "absolute", bottom: 0, left: "50%", width: 384, height: 384, background: "rgba(244,114,182,0.2)", borderRadius: "50%", filter: "blur(32px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
       <Header />
       <div style={{ paddingTop: 16, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 10 }}>
-        <JoinRoomModal open={showJoin && !joined} onJoin={handleJoin} loading={false} />
+        <JoinRoomModal open={showJoin && !joined} onJoin={handleJoin} loading={false} isAuthenticated={!!user && !!user.token} />
         {joined && (
           <div style={{ width: "100%", maxWidth: 900, margin: "32px auto 0 auto" }}>
             {/* Toolbar */}

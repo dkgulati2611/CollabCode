@@ -16,23 +16,31 @@ const io = new Server(server, {
 app.use(cors());
 app.use(express.json());
 
-let codeContent = '';
+let roomCodes = {};
 
 io.on('connection', (socket) => {
-  // Send current code to new client
-  socket.emit('codeUpdate', codeContent);
+  let currentRoom = null;
 
-  // Listen for code changes
-  socket.on('codeChange', (newCode) => {
-    codeContent = newCode;
-    socket.broadcast.emit('codeUpdate', codeContent);
+  socket.on('joinRoom', (roomId) => {
+    if (currentRoom) {
+      socket.leave(currentRoom);
+    }
+    currentRoom = roomId;
+    socket.join(roomId);
+    if (!roomCodes[roomId]) roomCodes[roomId] = '';
+    socket.emit('codeUpdate', roomCodes[roomId]);
   });
 
-  // Listen for code execution requests
+  socket.on('codeChange', (newCode) => {
+    if (!currentRoom) return;
+    roomCodes[currentRoom] = newCode;
+    socket.to(currentRoom).emit('codeUpdate', newCode);
+  });
+
   socket.on('runCode', async ({ code, language }) => {
-    console.log('Received runCode:', { language, code: code.slice(0, 30) }); // log first 30 chars
+    if (!currentRoom) return;
+    console.log('Received runCode:', { language, code: code.slice(0, 30), room: currentRoom });
     try {
-      // Map frontend language to Piston API language and version
       const langMap = {
         javascript: { language: 'javascript', version: '18.15.0' },
         python: { language: 'python3', version: '3.10.0' },
@@ -46,15 +54,15 @@ io.on('connection', (socket) => {
       });
       console.log('Piston response:', response.data);
       const result = response.data.run?.output || response.data.output || response.data.message || 'No output.';
-      socket.emit('runResult', result);
+      io.to(currentRoom).emit('runResult', result);
     } catch (err) {
       console.error('Error running code:', err.response?.data || err.message);
-      socket.emit('runResult', 'Error running code: ' + (err.response?.data?.message || err.message));
+      io.to(currentRoom).emit('runResult', 'Error running code: ' + (err.response?.data?.message || err.message));
     }
   });
 
   socket.on('disconnect', () => {
-    // Handle disconnect if needed
+    // Optionally handle user leaving room
   });
 });
 

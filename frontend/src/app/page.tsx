@@ -6,6 +6,7 @@ import LanguageSelector from "../components/LanguageSelector";
 import RunButton from "../components/RunButton";
 import OutputPanel from "../components/OutputPanel";
 import Editor from "../components/Editor";
+import JoinRoomModal from "../components/JoinRoomModal";
 
 const LANGUAGES = [
   { label: "JavaScript", value: "javascript" },
@@ -14,17 +15,32 @@ const LANGUAGES = [
   // Add more languages as needed
 ];
 
+function getRoomIdFromUrl() {
+  if (typeof window === "undefined") return "";
+  const params = new URLSearchParams(window.location.search);
+  return params.get("room") || "";
+}
+
 export default function Home() {
+  const [roomId, setRoomId] = useState("");
+  const [joined, setJoined] = useState(false);
   const [code, setCode] = useState("");
   const [language, setLanguage] = useState("javascript");
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const socketRef = useRef<any>(null);
   const isRemoteUpdate = useRef(false);
+  const [showJoin, setShowJoin] = useState(true);
 
   useEffect(() => {
-    // Connect to backend
+    const id = getRoomIdFromUrl();
+    if (id) setRoomId(id);
+  }, []);
+
+  useEffect(() => {
+    if (!joined) return;
     socketRef.current = io("ws://localhost:4000");
+    socketRef.current.emit("joinRoom", roomId);
 
     socketRef.current.on("codeUpdate", (newCode: string) => {
       isRemoteUpdate.current = true;
@@ -39,7 +55,7 @@ export default function Home() {
     return () => {
       socketRef.current.disconnect();
     };
-  }, []);
+  }, [joined, roomId]);
 
   const handleEditorChange = (value: string | undefined) => {
     if (isRemoteUpdate.current) {
@@ -56,20 +72,43 @@ export default function Home() {
     socketRef.current.emit("runCode", { code, language });
   };
 
+  const handleJoin = (roomId: string) => {
+    setRoomId(roomId);
+    setJoined(true);
+    setShowJoin(false);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", roomId);
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
   return (
     <div style={{ minHeight: "100vh", background: "#151821" }}>
+      {/* Blurred floating shapes for depth */}
+      <div style={{ position: "absolute", top: -128, left: -128, width: 384, height: 384, background: "rgba(244,114,182,0.3)", borderRadius: "50%", filter: "blur(48px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
+      <div style={{ position: "absolute", top: "50%", right: 0, width: 320, height: 320, background: "rgba(96,165,250,0.2)", borderRadius: "50%", filter: "blur(32px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
+      <div style={{ position: "absolute", bottom: 0, left: "50%", width: 384, height: 384, background: "rgba(244,114,182,0.2)", borderRadius: "50%", filter: "blur(32px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
       <Header />
-      <div style={{ maxWidth: 900, margin: "0 auto", padding: "2rem 1rem" }}>
-        <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
-          <LanguageSelector
-            value={language}
-            onChange={setLanguage}
-            options={LANGUAGES}
-          />
-          <RunButton onClick={handleRun} loading={loading} />
-        </div>
-        <Editor value={code} onChange={handleEditorChange} language={language === "cpp" ? "cpp" : language} />
-        <OutputPanel output={output} error={output.toLowerCase().includes("error") || output.toLowerCase().includes("exception") || output.toLowerCase().includes("syntaxerror")}/>
+      <div style={{ paddingTop: 16, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 10 }}>
+        <JoinRoomModal open={showJoin && !joined} onJoin={handleJoin} loading={false} />
+        {joined && (
+          <div style={{ width: "100%", maxWidth: 900, margin: "32px auto 0 auto" }}>
+            {/* Toolbar */}
+            <div style={{ maxWidth: 900, margin: "0 auto", padding: "2rem 1rem" }}>
+              <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
+                <LanguageSelector value={language} onChange={setLanguage} options={LANGUAGES} />
+                <RunButton onClick={handleRun} loading={loading} />
+              </div>
+              <span style={{ marginLeft: 16, padding: "4px 12px", borderRadius: 8, background: "#dbeafe", color: "#1e40af", fontFamily: "monospace", fontSize: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>Room: {roomId}</span>
+            </div>
+            {/* Main Card */}
+            <div style={{ borderRadius: 24, background: "rgba(255,255,255,0.8)", boxShadow: "0 8px 32px rgba(0,0,0,0.12)", border: "1px solid #dbeafe", padding: 24 }}>
+              <Editor value={code} onChange={handleEditorChange} language={language === "cpp" ? "cpp" : language} />
+              <OutputPanel output={output} error={output.toLowerCase().includes("error") || output.toLowerCase().includes("exception") || output.toLowerCase().includes("syntaxerror")}/>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -3,6 +3,8 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const axios = require('axios');
+const connectDB = require('./utils/db');
+const authRouter = require('./routes/auth');
 
 const app = express();
 const server = http.createServer(app);
@@ -15,6 +17,9 @@ const io = new Server(server, {
 
 app.use(cors());
 app.use(express.json());
+app.use('/api', authRouter);
+
+connectDB().then(() => console.log('MongoDB connected')).catch(err => console.error('MongoDB connection error:', err));
 
 let roomCodes = {};
 

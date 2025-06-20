@@ -12,6 +12,18 @@ const LANGUAGES = [
   { label: "JavaScript", value: "javascript" },
   { label: "Python", value: "python" },
   { label: "C++", value: "cpp" },
+  { label: "Java", value: "java" },
+  { label: "Go", value: "go" },
+  { label: "Ruby", value: "ruby" },
+  { label: "PHP", value: "php" },
+  { label: "C#", value: "csharp" },
+  { label: "Rust", value: "rust" },
+  { label: "Swift", value: "swift" },
+  { label: "TypeScript", value: "typescript" },
+  { label: "Kotlin", value: "kotlin" },
+  { label: "Scala", value: "scala" },
+  { label: "Perl", value: "perl" },
+  { label: "R", value: "r" },
   // Add more languages as needed
 ];
 

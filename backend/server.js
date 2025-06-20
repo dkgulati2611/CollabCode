@@ -46,10 +46,24 @@ io.on('connection', (socket) => {
     if (!currentRoom) return;
     console.log('Received runCode:', { language, code: code.slice(0, 30), room: currentRoom });
     try {
+      // Expanded language map for multi-language support
       const langMap = {
         javascript: { language: 'javascript', version: '18.15.0' },
         python: { language: 'python3', version: '3.10.0' },
         cpp: { language: 'cpp', version: '10.2.0' },
+        java: { language: 'java', version: '15.0.2' },
+        go: { language: 'go', version: '1.16.2' },
+        ruby: { language: 'ruby', version: '3.0.0' },
+        php: { language: 'php', version: '8.0.0' },
+        csharp: { language: 'csharp', version: '10.0' },
+        rust: { language: 'rust', version: '1.52.1' },
+        swift: { language: 'swift', version: '5.3.3' },
+        typescript: { language: 'typescript', version: '4.2.3' },
+        kotlin: { language: 'kotlin', version: '1.5.0' },
+        scala: { language: 'scala', version: '3.0.0' },
+        perl: { language: 'perl', version: '5.32.1' },
+        r: { language: 'r', version: '4.0.4' },
+        // Add more as needed
       };
       const { language: pistonLang, version } = langMap[language] || langMap.javascript;
       const response = await axios.post('https://emkc.org/api/v2/piston/execute', {

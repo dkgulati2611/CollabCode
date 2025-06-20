@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import io from "socket.io-client";
-
-const MonacoEditor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
+import Header from "../components/Header";
+import LanguageSelector from "../components/LanguageSelector";
+import RunButton from "../components/RunButton";
+import OutputPanel from "../components/OutputPanel";
+import Editor from "../components/Editor";
 
 const LANGUAGES = [
   { label: "JavaScript", value: "javascript" },
@@ -16,6 +18,7 @@ export default function Home() {
   const [code, setCode] = useState("");
   const [language, setLanguage] = useState("javascript");
   const [output, setOutput] = useState("");
+  const [loading, setLoading] = useState(false);
   const socketRef = useRef<any>(null);
   const isRemoteUpdate = useRef(false);
 
@@ -29,8 +32,8 @@ export default function Home() {
     });
 
     socketRef.current.on("runResult", (result: string) => {
-      console.log(result);
       setOutput(result);
+      setLoading(false);
     });
 
     return () => {
@@ -48,43 +51,26 @@ export default function Home() {
   };
 
   const handleRun = () => {
-    setOutput("Running...");
-    console.log(code);
+    setOutput("");
+    setLoading(true);
     socketRef.current.emit("runCode", { code, language });
   };
 
   return (
-    <main style={{ height: "100vh", width: "100vw", margin: 0, padding: 0 }}>
-      <h1 style={{ textAlign: "center" }}>Realtime Collaborative Code Editor</h1>
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: 16 }}>
-        <label htmlFor="language-select" style={{ marginRight: 8 }}>Language:</label>
-        <select
-          id="language-select"
-          value={language}
-          onChange={e => setLanguage(e.target.value)}
-          style={{ fontSize: 16, padding: 4 }}
-        >
-          {LANGUAGES.map(lang => (
-            <option key={lang.value} value={lang.value}>{lang.label}</option>
-          ))}
-        </select>
-        <button onClick={handleRun} style={{ marginLeft: 16, fontSize: 16, padding: "4px 12px" }}>Run</button>
+    <div style={{ minHeight: "100vh", background: "#151821" }}>
+      <Header />
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: "2rem 1rem" }}>
+        <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
+          <LanguageSelector
+            value={language}
+            onChange={setLanguage}
+            options={LANGUAGES}
+          />
+          <RunButton onClick={handleRun} loading={loading} />
+        </div>
+        <Editor value={code} onChange={handleEditorChange} language={language === "cpp" ? "cpp" : language} />
+        <OutputPanel output={output} error={output.toLowerCase().includes("error") || output.toLowerCase().includes("exception") || output.toLowerCase().includes("syntaxerror")}/>
       </div>
-      <div style={{ height: "60vh", width: "80vw", margin: "0 auto" }}>
-        <MonacoEditor
-          height="100%"
-          width="100%"
-          language={language === "cpp" ? "cpp" : language}
-          theme="vs-dark"
-          value={code}
-          onChange={handleEditorChange}
-          options={{ fontSize: 16 }}
-        />
-      </div>
-      <div style={{ width: "80vw", margin: "16px auto 0 auto", background: "#222", color: "#fff", padding: 16, borderRadius: 8, minHeight: 60 }}>
-        <strong>Output:</strong>
-        <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>{output}</pre>
-      </div>
-    </main>
+    </div>
   );
 }

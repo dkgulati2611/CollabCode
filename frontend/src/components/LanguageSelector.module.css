@@ -1,0 +1,14 @@
+.select {
+  font-size: 1rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 6px;
+  border: 1px solid #2d3748;
+  background: #23272f;
+  color: #fff;
+  outline: none;
+  margin-right: 1rem;
+  transition: border 0.2s;
+}
+.select:focus {
+  border: 1.5px solid #4f8cff;
+} 

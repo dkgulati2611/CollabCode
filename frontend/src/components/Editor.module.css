@@ -1,0 +1,9 @@
+.editorContainer {
+  height: 60vh;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 16px rgba(79,140,255,0.10);
+  margin: 0 auto;
+  background: #181c24;
+} 

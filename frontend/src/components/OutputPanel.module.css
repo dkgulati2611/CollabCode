@@ -1,0 +1,21 @@
+.panel {
+  background: #23272f;
+  color: #fff;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  min-height: 60px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.error {
+  composes: panel;
+  border: 1.5px solid #ff4f4f;
+  color: #ff4f4f;
+}
+.pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: 'Fira Mono', 'Consolas', 'Menlo', monospace;
+  font-size: 1rem;
+} 

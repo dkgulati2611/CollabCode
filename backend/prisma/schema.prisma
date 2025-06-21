@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGO_URI")
+}
+
+
+
+model User {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  email    String   @unique
+  password String?
+  googleId String?
+  name     String?
+  roomIds  String[] // Array of Room IDs (manual reference)
+}
+
+model Room {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  roomId    String   @unique
+  userIds   String[] // Array of User IDs (manual reference)
+  password  String   @default("123")
+  tokenHash String?
+  code      String?  @default("")
+}

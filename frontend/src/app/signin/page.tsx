@@ -16,7 +16,7 @@ export default function SignInPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await axios.post("http://localhost:4000/api/signin", { email, password });
+      const res = await axios.post("http://localhost:4000/api/auth/signin", { email, password });
       localStorage.setItem("token", res.data.token);
       router.push("/");
     } catch (err: any) {

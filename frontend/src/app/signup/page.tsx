@@ -17,7 +17,7 @@ export default function SignUpPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await axios.post("http://localhost:4000/api/signup", { name, email, password });
+      const res = await axios.post("http://localhost:4000/api/auth/signup", { name, email, password });
       localStorage.setItem("token", res.data.token);
       router.push("/");
     } catch (err: any) {

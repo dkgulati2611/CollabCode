@@ -7,6 +7,8 @@ import RunButton from "../components/RunButton";
 import OutputPanel from "../components/OutputPanel";
 import Editor from "../components/Editor";
 import JoinRoomModal from "../components/JoinRoomModal";
+import CreateRoomModal from "../components/CreateRoomModal";
+import { decodeJWT } from "../utils/jwt";
 
 const LANGUAGES = [
   { label: "JavaScript", value: "javascript" },
@@ -43,7 +45,12 @@ export default function Home() {
   const socketRef = useRef<any>(null);
   const isRemoteUpdate = useRef(false);
   const [showJoin, setShowJoin] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinLoading, setJoinLoading] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
     const id = getRoomIdFromUrl();
@@ -51,13 +58,25 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!joined) return;
+    if (!showJoin) return;
+    if (socketRef.current) {
+      socketRef.current.disconnect();
+    }
     socketRef.current = io("ws://localhost:4000");
-    socketRef.current.emit("joinRoom", roomId);
 
+    // Listen for join result
     socketRef.current.on("codeUpdate", (newCode: string) => {
       isRemoteUpdate.current = true;
       setCode(newCode);
+      setJoined(true);
+      setShowJoin(false);
+      setJoinLoading(false);
+      // Update the URL to include the room
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", roomId);
+        window.history.replaceState({}, '', url.toString());
+      }
     });
 
     socketRef.current.on("runResult", (result: string) => {
@@ -65,18 +84,31 @@ export default function Home() {
       setLoading(false);
     });
 
+    // Handle join errors
+    socketRef.current.on("joinError", (error: string) => {
+      setJoinError(error);
+      setJoinLoading(false);
+    });
+
     return () => {
       socketRef.current.disconnect();
     };
-  }, [joined, roomId]);
+  }, [showJoin, user, roomId]);
 
   useEffect(() => {
     // Check for JWT token in localStorage to determine if user is signed in
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('token');
       if (token) {
-        // Optionally decode token for user info, here just set as authenticated
-        setUser({ token });
+        const decoded = decodeJWT(token);
+        if (decoded) {
+          setUser({ 
+            token,
+            id: decoded.id,
+            email: decoded.email,
+            name: decoded.name
+          });
+        }
       }
     }
   }, []);
@@ -96,16 +128,70 @@ export default function Home() {
     socketRef.current.emit("runCode", { code, language });
   };
 
-  const handleJoin = (roomId: string, userObj?: any) => {
+  const handleJoin = (roomId: string, userObj?: any, password?: string) => {
+    setJoinError(null); // Clear any previous errors
+    setJoinLoading(true);
     setRoomId(roomId);
-    setJoined(true);
-    setShowJoin(false);
     if (userObj) setUser(userObj);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("room", roomId);
-      window.history.replaceState({}, '', url.toString());
+    // Join room with user ID if authenticated, otherwise as guest
+    const joinData = userObj && userObj.id
+      ? { roomId, userId: userObj.id, password }
+      : user && user.id
+        ? { roomId, userId: user.id, password }
+        : { roomId, password };
+    socketRef.current.emit("joinRoom", joinData);
+  };
+
+  const handleShowCreate = () => {
+    setShowJoin(false);
+    setShowCreate(true);
+    setCreateError(null);
+  };
+
+  const handleCreate = async (roomId: string, password: string) => {
+    setCreateError(null);
+    if (!user || !user.token) {
+      setCreateError('You must be signed in to create a room');
+      return;
     }
+    if (!password) {
+      setCreateError('Password is required');
+      return;
+    }
+    setCreateLoading(true);
+    try {
+      const response = await fetch('http://localhost:4000/api/rooms/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.token}`
+        },
+        body: JSON.stringify({
+          roomId,
+          password
+        })
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        setShowCreate(false);
+        setShowJoin(true);
+        handleJoin(roomId, undefined, password);
+      } else {
+        setCreateError(data.error || 'Failed to create room');
+      }
+    } catch (error) {
+      setCreateError('Failed to create room. Please try again.');
+    } finally {
+      setCreateLoading(false);
+    }
+  };
+
+  const handleBackToJoin = () => {
+    setShowCreate(false);
+    setShowJoin(true);
+    setCreateError(null);
   };
 
   return (
@@ -116,7 +202,22 @@ export default function Home() {
       <div style={{ position: "absolute", bottom: 0, left: "50%", width: 384, height: 384, background: "rgba(244,114,182,0.2)", borderRadius: "50%", filter: "blur(32px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
       <Header />
       <div style={{ paddingTop: 16, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 10 }}>
-        <JoinRoomModal open={showJoin && !joined} onJoin={handleJoin} loading={false} isAuthenticated={!!user && !!user.token} />
+        <JoinRoomModal 
+          open={showJoin && !joined} 
+          onJoin={handleJoin} 
+          onShowCreate={handleShowCreate}
+          loading={joinLoading}
+          isAuthenticated={!!user && !!user.token}
+          error={joinError}
+        />
+        <CreateRoomModal 
+          open={showCreate && !joined} 
+          onCreate={handleCreate} 
+          onBack={handleBackToJoin}
+          loading={createLoading} 
+          isAuthenticated={!!user && !!user.token} 
+          error={createError}
+        />
         {joined && (
           <div style={{ width: "100%", maxWidth: 900, margin: "32px auto 0 auto" }}>
             {/* Toolbar */}

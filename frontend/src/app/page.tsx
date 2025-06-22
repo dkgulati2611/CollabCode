@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import io from "socket.io-client";
-import Header from "../components/Header";
 import LanguageSelector from "../components/LanguageSelector";
 import RunButton from "../components/RunButton";
 import OutputPanel from "../components/OutputPanel";
@@ -55,6 +54,10 @@ export default function Home() {
   useEffect(() => {
     const id = getRoomIdFromUrl();
     if (id) setRoomId(id);
+
+    const openJoin = () => setShowJoin(true);
+    window.addEventListener("open-join-modal", openJoin);
+    return () => window.removeEventListener("open-join-modal", openJoin);
   }, []);
 
   useEffect(() => {
@@ -203,7 +206,6 @@ export default function Home() {
       <div style={{ position: "absolute", top: -128, left: -128, width: 384, height: 384, background: "rgba(244,114,182,0.3)", borderRadius: "50%", filter: "blur(48px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
       <div style={{ position: "absolute", top: "50%", right: 0, width: 320, height: 320, background: "rgba(96,165,250,0.2)", borderRadius: "50%", filter: "blur(32px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
       <div style={{ position: "absolute", bottom: 0, left: "50%", width: 384, height: 384, background: "rgba(244,114,182,0.2)", borderRadius: "50%", filter: "blur(32px)", zIndex: 0, animation: "pulse 2s infinite alternate" }} />
-      <Header />
       <div style={{ paddingTop: 16, width: "100%", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 10 }}>
         <JoinRoomModal 
           open={showJoin && !joined} 

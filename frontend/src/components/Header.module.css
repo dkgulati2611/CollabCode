@@ -6,6 +6,8 @@
   background: #181c24;
   color: #fff;
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  position: relative; /* Add this if not present */
+  z-index: 12;        /* Add this if not present */
 }
 .logo {
   font-size: 2rem;

@@ -26,48 +26,6 @@ io.on('connection', (socket) => {
   let currentRoom = null;
   let currentUser = null;
 
-  // Join room with password and userId
-  socket.on('joinRoom', async ({ roomId, userId, password = '123' }) => {
-    try {
-      const room = await prisma.room.findUnique({ where: { roomId } });
-      if (!room) {
-        socket.emit('joinError', 'Room not found.');
-        return;
-      }
-      if (room.password !== password) {
-        socket.emit('joinError', 'Invalid room password.');
-        return;
-      }
-      // Add user to room's userIds and room to user's roomIds if not already present
-      if (userId) {
-        const user = await prisma.user.findUnique({ where: { id: userId } });
-        if (user) {
-          if (!room.userIds.includes(userId)) {
-            await prisma.room.update({
-              where: { roomId },
-              data: { userIds: { push: userId } }
-            });
-          }
-          if (!user.roomIds.includes(roomId)) {
-            await prisma.user.update({
-              where: { id: userId },
-              data: { roomIds: { push: roomId } }
-            });
-          }
-          currentUser = user;
-        }
-      }
-      if (currentRoom) {
-        socket.leave(currentRoom);
-      }
-      currentRoom = roomId;
-      socket.join(roomId);
-      socket.emit('codeUpdate', room.code || '');
-    } catch (err) {
-      socket.emit('joinError', 'Error joining room.');
-    }
-  });
-
   socket.on('codeChange', async (newCode) => {
     if (!currentRoom) return;
     await prisma.room.update({ where: { roomId: currentRoom }, data: { code: newCode } });

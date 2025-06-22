@@ -1,3 +1,4 @@
+const { join } = require('@prisma/client/runtime/library');
 const prisma = require('../utils/prisma');
 
 const createRoom = async (req, res) => {
@@ -52,6 +53,43 @@ const createRoom = async (req, res) => {
   }
 };
 
+const joinRoom = async (req, res) => {
+    try {
+        const { roomId, userId, password } = req.body;
+        if (!roomId || !userId || !password) {
+        return res.status(400).json({ error: 'Room ID, user ID, and password are required' });
+        }
+        const room = await prisma.room.findUnique({ where: { roomId } });
+        if (!room) {
+        return res.status(404).json({ error: 'Room not found' });
+        }
+        if (room.password !== password) {
+        return res.status(401).json({ error: 'Invalid room password' });
+        }
+        // Add user to room's userIds and room to user's roomIds if not already present
+        const user = await prisma.user.findUnique({ where: { id: userId } });
+        if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+        }
+        if (!room.userIds.includes(userId)) {
+        await prisma.room.update({
+            where: { roomId },
+            data: { userIds: { push: userId } }
+        });
+        }
+        if (!user.roomIds.includes(roomId)) {
+        await prisma.user.update({
+            where: { id: userId },
+            data: { roomIds: { push: roomId } }
+        });
+        }
+        return res.json({ success: true });
+    } catch (err) {
+        console.error('Error joining room:', err);
+        return res.status(500).json({ error: 'Failed to join room' });
+    }
+};
+
 const getRoom = async (req, res) => {
   try {
     const { roomId } = req.params;
@@ -81,5 +119,6 @@ const getRoom = async (req, res) => {
 
 module.exports = {
   createRoom,
+  joinRoom,
   getRoom
 }; 

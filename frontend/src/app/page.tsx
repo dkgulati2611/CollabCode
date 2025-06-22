@@ -58,25 +58,15 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!showJoin) return;
+    if (!joined) return;
     if (socketRef.current) {
       socketRef.current.disconnect();
     }
     socketRef.current = io("ws://localhost:4000");
 
-    // Listen for join result
     socketRef.current.on("codeUpdate", (newCode: string) => {
       isRemoteUpdate.current = true;
       setCode(newCode);
-      setJoined(true);
-      setShowJoin(false);
-      setJoinLoading(false);
-      // Update the URL to include the room
-      if (typeof window !== "undefined") {
-        const url = new URL(window.location.href);
-        url.searchParams.set("room", roomId);
-        window.history.replaceState({}, '', url.toString());
-      }
     });
 
     socketRef.current.on("runResult", (result: string) => {
@@ -84,16 +74,10 @@ export default function Home() {
       setLoading(false);
     });
 
-    // Handle join errors
-    socketRef.current.on("joinError", (error: string) => {
-      setJoinError(error);
-      setJoinLoading(false);
-    });
-
     return () => {
       socketRef.current.disconnect();
     };
-  }, [showJoin, user, roomId]);
+  }, [joined, roomId]);
 
   useEffect(() => {
     // Check for JWT token in localStorage to determine if user is signed in
@@ -128,18 +112,38 @@ export default function Home() {
     socketRef.current.emit("runCode", { code, language });
   };
 
-  const handleJoin = (roomId: string, userObj?: any, password?: string) => {
-    setJoinError(null); // Clear any previous errors
+  const handleJoin = async (roomId: string, userObj?: any, password?: string) => {
+    setJoinError(null);
     setJoinLoading(true);
     setRoomId(roomId);
     if (userObj) setUser(userObj);
-    // Join room with user ID if authenticated, otherwise as guest
-    const joinData = userObj && userObj.id
-      ? { roomId, userId: userObj.id, password }
-      : user && user.id
-        ? { roomId, userId: user.id, password }
-        : { roomId, password };
-    socketRef.current.emit("joinRoom", joinData);
+    try {
+      // Use REST API to join room
+      const userId = userObj?.id || user?.id;
+      const response = await fetch('http://localhost:4000/api/rooms/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId, userId, password })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setJoinError(data.error || 'Failed to join room');
+        setJoinLoading(false);
+        return;
+      }
+      // Success: show editor, connect socket for code
+      setJoined(true);
+      setShowJoin(false);
+      setJoinLoading(false);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", roomId);
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch (err) {
+      setJoinError('Network error. Please try again.');
+      setJoinLoading(false);
+    }
   };
 
   const handleShowCreate = () => {
@@ -176,7 +180,6 @@ export default function Home() {
       
       if (data.success) {
         setShowCreate(false);
-        setShowJoin(true);
         handleJoin(roomId, undefined, password);
       } else {
         setCreateError(data.error || 'Failed to create room');

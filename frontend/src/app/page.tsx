@@ -8,6 +8,7 @@ import Editor from "../components/Editor";
 import JoinRoomModal from "../components/JoinRoomModal";
 import CreateRoomModal from "../components/CreateRoomModal";
 import { decodeJWT } from "../utils/jwt";
+import UserRooms from "../components/UserRoom";
 
 const LANGUAGES = [
   { label: "JavaScript", value: "javascript" },
@@ -207,6 +208,21 @@ export default function Home() {
     setCreateError(null);
   };
 
+  const handleJoinFromUserRooms = async (roomId: string) => {
+    // For user's own rooms, we'll try to join without password first
+    // If that fails, we can show a password prompt
+
+    console.log("dhjfbjdhbfjhdb");
+    try {
+      await handleJoin(roomId, undefined, undefined);
+    } catch (err) {
+      // If joining without password fails, show the join modal
+      console.log(err);
+      setRoomId(roomId);
+      setShowJoin(true);
+    }
+  };
+
   return (
     <div style={{ minHeight: "100vh", background: "#151821" }}>
       {/* Blurred floating shapes for depth */}
@@ -230,6 +246,16 @@ export default function Home() {
           isAuthenticated={!!user && !!user.token} 
           error={createError}
         />
+
+        {/* Show UserRooms when user is signed in and not in a room */}
+        {user && user.token && !joined && (
+          <div style={{ width: "100%", maxWidth: 600, margin: "0 auto 32px auto" }}>
+            <UserRooms 
+              userToken={user.token} 
+              onJoinRoom={handleJoinFromUserRooms}
+            />
+          </div>
+        )}
         {joined && (
           <div style={{ width: "100%", maxWidth: 900, margin: "32px auto 0 auto" }}>
             {/* Toolbar */}

@@ -1,9 +1,11 @@
+import { User } from "@/app/page";
 import { useState } from "react";
 
 function generateTempUser() {
   return {
     id: 'temp_' + Math.random().toString(36).slice(2, 10),
     name: 'Guest_' + Math.floor(Math.random() * 10000),
+    token: 'temp',
     temp: true,
   };
 }
@@ -17,7 +19,7 @@ export default function JoinRoomModal({
   error
 }: { 
   open: boolean; 
-  onJoin: (roomId: string, user?: any, password?: string) => void; 
+  onJoin: (roomId: string, user?: User, password?: string) => void; 
   onShowCreate: () => void;
   loading?: boolean; 
   isAuthenticated?: boolean;

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import io from "socket.io-client";
+import io, { Socket } from "socket.io-client";
 import LanguageSelector from "../components/LanguageSelector";
 import RunButton from "../components/RunButton";
 import OutputPanel from "../components/OutputPanel";
@@ -28,6 +28,13 @@ const LANGUAGES = [
   // Add more languages as needed
 ];
 
+export type User = {
+  token: string;
+  id: string;
+  email?: string;
+  name?: string;
+};
+
 function getRoomIdFromUrl() {
   if (typeof window === "undefined") return "";
   const params = new URLSearchParams(window.location.search);
@@ -41,11 +48,11 @@ export default function Home() {
   const [language, setLanguage] = useState("javascript");
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
-  const socketRef = useRef<any>(null);
+  const socketRef = useRef<Socket | null>(null);
   const isRemoteUpdate = useRef(false);
   const [showJoin, setShowJoin] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [createLoading, setCreateLoading] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinLoading, setJoinLoading] = useState(false);
@@ -78,7 +85,7 @@ export default function Home() {
     });
 
     return () => {
-      socketRef.current.disconnect();
+      socketRef.current?.disconnect();
     };
   }, [joined, roomId]);
 
@@ -106,16 +113,16 @@ export default function Home() {
       return;
     }
     setCode(value || "");
-    socketRef.current.emit("codeChange", value || "");
+    socketRef.current?.emit("codeChange", value || "");
   };
 
   const handleRun = () => {
     setOutput("");
     setLoading(true);
-    socketRef.current.emit("runCode", { code, language });
+    socketRef.current?.emit("runCode", { code, language });
   };
 
-  const handleJoin = async (roomId: string, userObj?: any, password?: string) => {
+  const handleJoin = async (roomId: string, userObj?: User, password?: string) => {
     setJoinError(null);
     setJoinLoading(true);
     setRoomId(roomId);
@@ -143,7 +150,7 @@ export default function Home() {
         url.searchParams.set("room", roomId);
         window.history.replaceState({}, '', url.toString());
       }
-    } catch (err) {
+    } catch {
       setJoinError('Network error. Please try again.');
       setJoinLoading(false);
     }
@@ -187,7 +194,7 @@ export default function Home() {
       } else {
         setCreateError(data.error || 'Failed to create room');
       }
-    } catch (error) {
+    } catch {
       setCreateError('Failed to create room. Please try again.');
     } finally {
       setCreateLoading(false);
@@ -212,7 +219,7 @@ export default function Home() {
           onJoin={handleJoin} 
           onShowCreate={handleShowCreate}
           loading={joinLoading}
-          isAuthenticated={!!user && !!user.token}
+          isAuthenticated={!!user && !!user.token} 
           error={joinError}
         />
         <CreateRoomModal 

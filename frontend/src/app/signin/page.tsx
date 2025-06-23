@@ -1,7 +1,8 @@
 // frontend/src/app/signin/page.tsx
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import axios from "axios";
 
 export default function SignInPage() {
@@ -11,7 +12,16 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("token");
+      if (token) {
+        router.replace("/");
+      }
+    }
+  }, [router]);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -19,8 +29,12 @@ export default function SignInPage() {
       const res = await axios.post("http://localhost:4000/api/auth/signin", { email, password });
       localStorage.setItem("token", res.data.token);
       router.push("/");
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Sign in failed");
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.error || "Sign in failed");
+      } else {
+        setError("Sign in failed");
+      }
     }
     setLoading(false);
   };
@@ -52,8 +66,8 @@ export default function SignInPage() {
           <button type="submit" disabled={loading} style={{ padding: 12, borderRadius: 8, background: "#2563eb", color: "#fff", fontWeight: 700, fontSize: 16, border: "none", cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.6 : 1 }}>{loading ? "Signing in..." : "Sign In"}</button>
         </form>
         <div style={{ marginTop: 16, textAlign: "center", color:'#2563eb' }}>
-          Don't have an account?{' '}
-          <a href="/signup" style={{ color: "#2563eb", textDecoration: "underline", cursor: "pointer", fontWeight: 600 }}>Sign Up</a>
+          Don&apos;t have an account?{' '}
+          <Link href="/signup" style={{ color: "#2563eb", textDecoration: "underline", cursor: "pointer", fontWeight: 600 }}>Sign Up</Link>
         </div>
       </div>
     </div>

@@ -1,21 +1,36 @@
 "use client";
 import styles from './Header.module.css';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function Header() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     setMounted(true);
-    if (typeof window !== 'undefined') {
-      setLoggedIn(!!localStorage.getItem('token'));
-    }
+    const checkToken = () => {
+      if (typeof window !== 'undefined') {
+        setLoggedIn(!!localStorage.getItem('token'));
+      }
+    };
+    checkToken();
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'token') {
+        checkToken();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+    };
   }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    window.location.href = '/signin';
+    setLoggedIn(false);
+    router.push('/signin');
   };
 
   return (
@@ -43,7 +58,7 @@ export default function Header() {
         ) : (
           <>
             <button
-              onClick={() => window.location.href = '/'}
+              onClick={() => router.push('/')}
               style={{
                 padding: '8px 18px',
                 borderRadius: 8,
@@ -59,7 +74,7 @@ export default function Header() {
               Join as Guest
             </button>
             <button
-              onClick={() => window.location.href = '/signin'}
+              onClick={() => router.push('/signin')}
               style={{
                 padding: '8px 18px',
                 borderRadius: 8,

@@ -26,6 +26,8 @@ model Room {
   password  String   @default("123")
   tokenHash String?
   code      String?  @default("")
+  language  String   @default("javascript")
+  output    String?  @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   deletedAt DateTime?

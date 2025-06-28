@@ -74,10 +74,21 @@ export default function Home() {
       setCode(newCode);
     });
 
+    socketRef.current.on("languageUpdate", (newLanguage: string) => {
+      setLanguage(newLanguage);
+    });
+
+    socketRef.current.on("outputUpdate", (newOutput: string) => {
+      setOutput(newOutput);
+    });
+
     socketRef.current.on("runResult", (result: string) => {
       setOutput(result);
       setLoading(false);
     });
+
+    // Join the room via socket
+    socketRef.current.emit("joinRoom", roomId);
 
     return () => {
       socketRef.current?.disconnect();
@@ -91,6 +102,11 @@ export default function Home() {
     }
     setCode(value || "");
     socketRef.current?.emit("codeChange", value || "");
+  };
+
+  const handleLanguageChange = (newLanguage: string) => {
+    setLanguage(newLanguage);
+    socketRef.current?.emit("languageChange", newLanguage);
   };
 
   const handleRun = () => {
@@ -117,6 +133,27 @@ export default function Home() {
         setJoinLoading(false);
         return;
       }
+
+      // Load existing code from the room
+      try {
+        const codeResponse = await fetch(`http://localhost:4000/api/rooms/${roomId}/code`);
+        if (codeResponse.ok) {
+          const codeData = await codeResponse.json();
+          if (codeData.code) {
+            setCode(codeData.code);
+          }
+          if (codeData.language) {
+            setLanguage(codeData.language);
+          }
+          if (codeData.output) {
+            setOutput(codeData.output);
+          }
+        }
+      } catch (codeError) {
+        console.error('Error loading room code:', codeError);
+        // Continue even if code loading fails
+      }
+
       // Success: show editor, connect socket for code
       setJoined(true);
       setShowJoin(false);
@@ -236,7 +273,7 @@ export default function Home() {
             {/* Toolbar */}
             <div style={{ maxWidth: 900, margin: "0 auto", padding: "2rem 1rem" }}>
               <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
-                <LanguageSelector value={language} onChange={setLanguage} options={LANGUAGES} />
+                <LanguageSelector value={language} onChange={handleLanguageChange} options={LANGUAGES} />
                 <RunButton onClick={handleRun} loading={loading} />
               </div>
               <span style={{ marginLeft: 16, padding: "4px 12px", borderRadius: 8, background: "#dbeafe", color: "#1e40af", fontFamily: "monospace", fontSize: 12, boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>Room: {roomId}</span>

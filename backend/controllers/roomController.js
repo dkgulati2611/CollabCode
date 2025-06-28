@@ -25,7 +25,9 @@ const createRoom = async (req, res) => {
         roomId,
         password,
         userIds: [userId],
-        code: ''
+        code: '// Welcome to your collaborative coding room!\n// Start coding here...\n\nconsole.log("Hello, World!");',
+        language: 'javascript',
+        output: ''
       }
     });
 
@@ -132,6 +134,31 @@ const getRoom = async (req, res) => {
   }
 };
 
+const getRoomCode = async (req, res) => {
+  try {
+    const { roomId } = req.params;
+
+    const room = await prisma.room.findUnique({
+      where: { roomId },
+      select: { code: true, language: true, output: true }
+    });
+
+    if (!room) {
+      return res.status(404).json({ error: 'Room not found' });
+    }
+
+    res.json({ 
+      success: true, 
+      code: room.code || '',
+      language: room.language || 'javascript',
+      output: room.output || ''
+    });
+  } catch (error) {
+    console.error('Error getting room code:', error);
+    res.status(500).json({ error: 'Failed to get room code' });
+  }
+};
+
 const getUserRooms = async (req, res) => {
   try {
     const userId = req.user.id; // Get user ID from JWT token
@@ -185,5 +212,6 @@ module.exports = {
   createRoom,
   joinRoom,
   getRoom,
+  getRoomCode,
   getUserRooms
 };

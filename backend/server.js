@@ -26,10 +26,75 @@ io.on('connection', (socket) => {
   let currentRoom = null;
   let currentUser = null;
 
+  // Handle joining a room
+  socket.on('joinRoom', async (roomId) => {
+    try {
+      // Leave previous room if any
+      if (currentRoom) {
+        socket.leave(currentRoom);
+      }
+
+      // Join the new room
+      socket.join(roomId);
+      currentRoom = roomId;
+
+      // Load existing code, language, and output from database
+      const room = await prisma.room.findUnique({
+        where: { roomId: roomId },
+        select: { code: true, language: true, output: true }
+      });
+
+      if (room) {
+        // Send existing code, language, and output to the joining user
+        if (room.code) {
+          socket.emit('codeUpdate', room.code);
+        }
+        if (room.language) {
+          socket.emit('languageUpdate', room.language);
+        }
+        if (room.output) {
+          socket.emit('outputUpdate', room.output);
+        }
+      }
+
+      console.log(`User joined room: ${roomId}`);
+    } catch (error) {
+      console.error('Error joining room:', error);
+    }
+  });
+
   socket.on('codeChange', async (newCode) => {
     if (!currentRoom) return;
-    await prisma.room.update({ where: { roomId: currentRoom }, data: { code: newCode } });
-    socket.to(currentRoom).emit('codeUpdate', newCode);
+    
+    try {
+      // Update code in database
+      await prisma.room.update({ 
+        where: { roomId: currentRoom }, 
+        data: { code: newCode } 
+      });
+      
+      // Broadcast to other users in the room
+      socket.to(currentRoom).emit('codeUpdate', newCode);
+    } catch (error) {
+      console.error('Error saving code:', error);
+    }
+  });
+
+  socket.on('languageChange', async (newLanguage) => {
+    if (!currentRoom) return;
+    
+    try {
+      // Update language in database
+      await prisma.room.update({ 
+        where: { roomId: currentRoom }, 
+        data: { language: newLanguage } 
+      });
+      
+      // Broadcast to other users in the room
+      socket.to(currentRoom).emit('languageUpdate', newLanguage);
+    } catch (error) {
+      console.error('Error saving language:', error);
+    }
   });
 
   socket.on('runCode', async ({ code, language }) => {
@@ -61,15 +126,33 @@ io.on('connection', (socket) => {
       });
       console.log('Piston response:', response.data);
       const result = response.data.run?.output || response.data.output || response.data.message || 'No output.';
+      
+      // Save output to database
+      await prisma.room.update({ 
+        where: { roomId: currentRoom }, 
+        data: { output: result } 
+      });
+      
       io.to(currentRoom).emit('runResult', result);
     } catch (err) {
       console.error('Error running code:', err.response?.data || err.message);
-      io.to(currentRoom).emit('runResult', 'Error running code: ' + (err.response?.data?.message || err.message));
+      const errorResult = 'Error running code: ' + (err.response?.data?.message || err.message);
+      
+      // Save error output to database
+      await prisma.room.update({ 
+        where: { roomId: currentRoom }, 
+        data: { output: errorResult } 
+      });
+      
+      io.to(currentRoom).emit('runResult', errorResult);
     }
   });
 
   socket.on('disconnect', () => {
-    // Optionally handle user leaving room
+    if (currentRoom) {
+      console.log(`User left room: ${currentRoom}`);
+      socket.leave(currentRoom);
+    }
   });
 });
 

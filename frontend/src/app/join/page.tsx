@@ -27,6 +27,7 @@ export default function JoinPage() {
   const handleJoin = async (roomId: string, user?: any, password?: string) => {
     setJoinLoading(true);
     setJoinError(null);
+    console.log(user);
     try {
       const response = await fetch('http://localhost:4000/api/rooms/join', {
         method: 'POST',
@@ -135,7 +136,7 @@ export default function JoinPage() {
                 handleCreate(roomId, password);
               } else {
                 if (isAuthenticated) {
-                  handleJoin(roomId, undefined, password);
+                  handleJoin(roomId, user, password);
                 } else {
                   const tempUser = {
                     id: 'temp_' + Math.random().toString(36).slice(2, 10),

@@ -135,7 +135,8 @@ export default function SignUpPage() {
               fontSize: 16, 
               outline: "none",
               transition: "all 0.2s",
-              boxShadow: "0 1px 3px rgba(0,0,0,0.1)"
+              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+              color: "#1f2937"
             }} 
           />
           
@@ -153,7 +154,8 @@ export default function SignUpPage() {
               fontSize: 16, 
               outline: "none",
               transition: "all 0.2s",
-              boxShadow: "0 1px 3px rgba(0,0,0,0.1)"
+              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+              color: "#1f2937"
             }} 
           />
           
@@ -171,7 +173,8 @@ export default function SignUpPage() {
               fontSize: 16, 
               outline: "none",
               transition: "all 0.2s",
-              boxShadow: "0 1px 3px rgba(0,0,0,0.1)"
+              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+              color: "#1f2937"
             }} 
           />
           

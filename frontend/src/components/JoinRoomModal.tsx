@@ -1,13 +1,14 @@
 import { User } from "../utils/authContext";
 import { useState } from "react";
 
-function generateTempUser() {
+function generateTempUser(): User {
   return {
     id: 'temp_' + Math.random().toString(36).slice(2, 10),
     name: 'Guest_' + Math.floor(Math.random() * 10000),
-    token: 'temp',
+    accessToken: 'temp',
+    refreshToken: 'temp',
     temp: true,
-  };
+  } as User;
 }
 
 export default function JoinRoomModal({ 

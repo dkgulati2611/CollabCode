@@ -140,7 +140,7 @@ export default function Home() {
 
   const handleCreate = async (roomId: string, password: string) => {
     setCreateError(null);
-    if (!user || !user.token) {
+    if (!user || !user.accessToken) {
       setCreateError('You must be signed in to create a room');
       return;
     }
@@ -154,7 +154,7 @@ export default function Home() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.token}`
+          'Authorization': `Bearer ${user.accessToken}`
         },
         body: JSON.stringify({
           roomId,
@@ -226,7 +226,7 @@ export default function Home() {
         {isAuthenticated && !joined && (
           <div style={{ width: "100%", maxWidth: 600, margin: "0 auto 32px auto" }}>
             <UserRooms 
-              userToken={user!.token} 
+              userToken={user!.accessToken} 
               onJoinRoom={handleJoinFromUserRooms}
             />
           </div>

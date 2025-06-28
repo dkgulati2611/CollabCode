@@ -7,9 +7,15 @@ export default function Header() {
   const { isAuthenticated, logout } = useAuth();
   const router = useRouter();
 
-  const handleLogout = () => {
-    logout();
-    router.push('/signin');
+  const handleLogout = async () => {
+    try {
+      await logout();
+      router.push('/signin');
+    } catch (error) {
+      console.error('Logout failed:', error);
+      // Even if logout fails, redirect to signin page
+      router.push('/signin');
+    }
   };
 
   return (

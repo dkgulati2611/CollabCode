@@ -18,10 +18,6 @@ const UserRooms: React.FC<UserRoomsProps> = ({ userToken, onJoinRoom }) => {
   const [error, setError] = useState<string | null>(null);
   const [joiningRoom, setJoiningRoom] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchUserRooms();
-  }, [userToken]);
-
   const fetchUserRooms = useCallback(async () => {
     try {
       setLoading(true);
@@ -44,6 +40,10 @@ const UserRooms: React.FC<UserRoomsProps> = ({ userToken, onJoinRoom }) => {
       setLoading(false);
     }
   }, [userToken]);
+
+  useEffect(() => {
+    fetchUserRooms();
+  }, [fetchUserRooms]);
 
   const handleJoinRoom = async (roomId: string) => {
     setJoiningRoom(roomId);

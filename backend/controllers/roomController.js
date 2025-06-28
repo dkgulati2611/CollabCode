@@ -66,23 +66,38 @@ const joinRoom = async (req, res) => {
         if (room.password !== password) {
         return res.status(401).json({ error: 'Invalid room password' });
         }
-        // Add user to room's userIds and room to user's roomIds if not already present
-        const user = await prisma.user.findUnique({ where: { id: userId } });
-        if (!user) {
-        return res.status(404).json({ error: 'User not found' });
+        
+        // Check if this is a temporary user (starts with 'temp_')
+        const isTempUser = userId.startsWith('temp_');
+        
+        if (isTempUser) {
+          // For temporary users, just add them to the room's userIds
+          if (!room.userIds.includes(userId)) {
+            await prisma.room.update({
+              where: { roomId },
+              data: { userIds: { push: userId } }
+            });
+          }
+        } else {
+          // For real users, add user to room's userIds and room to user's roomIds
+          const user = await prisma.user.findUnique({ where: { id: userId } });
+          if (!user) {
+            return res.status(404).json({ error: 'User not found' });
+          }
+          if (!room.userIds.includes(userId)) {
+            await prisma.room.update({
+              where: { roomId },
+              data: { userIds: { push: userId } }
+            });
+          }
+          if (!user.roomIds.includes(roomId)) {
+            await prisma.user.update({
+              where: { id: userId },
+              data: { roomIds: { push: roomId } }
+            });
+          }
         }
-        if (!room.userIds.includes(userId)) {
-        await prisma.room.update({
-            where: { roomId },
-            data: { userIds: { push: userId } }
-        });
-        }
-        if (!user.roomIds.includes(roomId)) {
-        await prisma.user.update({
-            where: { id: userId },
-            data: { roomIds: { push: roomId } }
-        });
-        }
+        
         return res.json({ success: true });
     } catch (err) {
         console.error('Error joining room:', err);
@@ -147,6 +162,7 @@ const getUserRooms = async (req, res) => {
         id: true,
         roomId: true,
         userIds: true,
+        createdAt: true
       }
     });
 
@@ -156,6 +172,7 @@ const getUserRooms = async (req, res) => {
         id: room.id,
         roomId: room.roomId,
         memberCount: room.userIds.length,
+        createdAt: room.createdAt
       }))
     });
   } catch (error) {

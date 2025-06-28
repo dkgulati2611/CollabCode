@@ -249,6 +249,7 @@ export default function Home() {
           loading={joinLoading}
           isAuthenticated={isAuthenticated} 
           error={joinError}
+          initialRoomId={roomId}
         />
         <CreateRoomModal 
           open={showCreate && !joined} 

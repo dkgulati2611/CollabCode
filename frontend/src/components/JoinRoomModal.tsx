@@ -1,5 +1,5 @@
 import { User } from "../utils/authContext";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 function generateTempUser(): User {
   return {
@@ -17,7 +17,8 @@ export default function JoinRoomModal({
   onShowCreate,
   loading, 
   isAuthenticated,
-  error
+  error,
+  initialRoomId
 }: { 
   open: boolean; 
   onJoin: (roomId: string, user?: User, password?: string) => void; 
@@ -25,9 +26,18 @@ export default function JoinRoomModal({
   loading?: boolean; 
   isAuthenticated?: boolean;
   error?: string | null;
+  initialRoomId?: string;
 }) {
   const [roomId, setRoomId] = useState("");
   const [password, setPassword] = useState("");
+
+  // Set initial room ID when provided
+  useEffect(() => {
+    if (initialRoomId && initialRoomId !== roomId) {
+      setRoomId(initialRoomId);
+    }
+  }, [initialRoomId, roomId]);
+
   if (!open) return null;
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 10, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.15)", pointerEvents: 'auto' }}>

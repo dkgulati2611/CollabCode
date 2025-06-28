@@ -117,8 +117,56 @@ const getRoom = async (req, res) => {
   }
 };
 
+const getUserRooms = async (req, res) => {
+  try {
+    const userId = req.user.id; // Get user ID from JWT token
+
+    // Get user with their roomIds
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { roomIds: true }
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    // If user has no rooms, return empty array
+    if (!user.roomIds || user.roomIds.length === 0) {
+      return res.json({ success: true, rooms: [] });
+    }
+
+    // Fetch all rooms that the user is part of
+    const rooms = await prisma.room.findMany({
+      where: {
+        roomId: {
+          in: user.roomIds
+        }
+      },
+      select: {
+        id: true,
+        roomId: true,
+        userIds: true,
+      }
+    });
+
+    res.json({ 
+      success: true, 
+      rooms: rooms.map(room => ({
+        id: room.id,
+        roomId: room.roomId,
+        memberCount: room.userIds.length,
+      }))
+    });
+  } catch (error) {
+    console.error('Error getting user rooms:', error);
+    res.status(500).json({ error: 'Failed to get user rooms' });
+  }
+};
+
 module.exports = {
   createRoom,
   joinRoom,
-  getRoom
-}; 
+  getRoom,
+  getUserRooms
+};

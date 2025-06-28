@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
+import { useAuth } from "../../utils/authContext";
 
 export default function SignInPage() {
   const [email, setEmail] = useState("");
@@ -11,15 +12,13 @@ export default function SignInPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { isAuthenticated, login } = useAuth();
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem("token");
-      if (token) {
-        router.replace("/");
-      }
+    if (isAuthenticated) {
+      router.replace("/");
     }
-  }, [router]);
+  }, [isAuthenticated, router]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -27,7 +26,7 @@ export default function SignInPage() {
     setError("");
     try {
       const res = await axios.post("http://localhost:4000/api/auth/signin", { email, password });
-      localStorage.setItem("token", res.data.token);
+      login(res.data.token);
       router.push("/");
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {

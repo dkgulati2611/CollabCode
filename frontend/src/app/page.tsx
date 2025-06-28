@@ -7,8 +7,8 @@ import OutputPanel from "../components/OutputPanel";
 import Editor from "../components/Editor";
 import JoinRoomModal from "../components/JoinRoomModal";
 import CreateRoomModal from "../components/CreateRoomModal";
-import { decodeJWT } from "../utils/jwt";
 import UserRooms from "../components/UserRoom";
+import { useAuth, User } from "../utils/authContext";
 
 const LANGUAGES = [
   { label: "JavaScript", value: "javascript" },
@@ -29,13 +29,6 @@ const LANGUAGES = [
   // Add more languages as needed
 ];
 
-export type User = {
-  token: string;
-  id: string;
-  email?: string;
-  name?: string;
-};
-
 function getRoomIdFromUrl() {
   if (typeof window === "undefined") return "";
   const params = new URLSearchParams(window.location.search);
@@ -53,11 +46,12 @@ export default function Home() {
   const isRemoteUpdate = useRef(false);
   const [showJoin, setShowJoin] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
   const [createLoading, setCreateLoading] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinLoading, setJoinLoading] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  
+  const { user, isAuthenticated } = useAuth();
 
   useEffect(() => {
     const id = getRoomIdFromUrl();
@@ -90,24 +84,6 @@ export default function Home() {
     };
   }, [joined, roomId]);
 
-  useEffect(() => {
-    // Check for JWT token in localStorage to determine if user is signed in
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('token');
-      if (token) {
-        const decoded = decodeJWT(token);
-        if (decoded) {
-          setUser({ 
-            token,
-            id: decoded.id,
-            email: decoded.email,
-            name: decoded.name
-          });
-        }
-      }
-    }
-  }, []);
-
   const handleEditorChange = (value: string | undefined) => {
     if (isRemoteUpdate.current) {
       isRemoteUpdate.current = false;
@@ -127,7 +103,6 @@ export default function Home() {
     setJoinError(null);
     setJoinLoading(true);
     setRoomId(roomId);
-    if (userObj) setUser(userObj);
     try {
       // Use REST API to join room
       const userId = userObj?.id || user?.id;
@@ -235,7 +210,7 @@ export default function Home() {
           onJoin={handleJoin} 
           onShowCreate={handleShowCreate}
           loading={joinLoading}
-          isAuthenticated={!!user && !!user.token} 
+          isAuthenticated={isAuthenticated} 
           error={joinError}
         />
         <CreateRoomModal 
@@ -243,15 +218,15 @@ export default function Home() {
           onCreate={handleCreate} 
           onBack={handleBackToJoin}
           loading={createLoading} 
-          isAuthenticated={!!user && !!user.token} 
+          isAuthenticated={isAuthenticated} 
           error={createError}
         />
 
         {/* Show UserRooms when user is signed in and not in a room */}
-        {user && user.token && !joined && (
+        {isAuthenticated && !joined && (
           <div style={{ width: "100%", maxWidth: 600, margin: "0 auto 32px auto" }}>
             <UserRooms 
-              userToken={user.token} 
+              userToken={user!.token} 
               onJoinRoom={handleJoinFromUserRooms}
             />
           </div>

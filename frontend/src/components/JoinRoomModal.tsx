@@ -1,4 +1,4 @@
-import { User } from "@/app/page";
+import { User } from "../utils/authContext";
 import { useState } from "react";
 
 function generateTempUser() {

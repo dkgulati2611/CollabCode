@@ -1,35 +1,14 @@
 "use client";
 import styles from './Header.module.css';
-import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '../utils/authContext';
 
 export default function Header() {
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const { isAuthenticated, logout } = useAuth();
   const router = useRouter();
 
-  useEffect(() => {
-    setMounted(true);
-    const checkToken = () => {
-      if (typeof window !== 'undefined') {
-        setLoggedIn(!!localStorage.getItem('token'));
-      }
-    };
-    checkToken();
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'token') {
-        checkToken();
-      }
-    };
-    window.addEventListener('storage', handleStorage);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-    };
-  }, []);
-
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    setLoggedIn(false);
+    logout();
     router.push('/signin');
   };
 
@@ -38,7 +17,7 @@ export default function Header() {
       <span className={styles.logo}>CollabCode</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
         <span className={styles.tagline}>Realtime Collaborative Code Editor</span>
-        {mounted && (loggedIn ? (
+        {isAuthenticated ? (
           <button
             onClick={handleLogout}
             style={{
@@ -90,7 +69,7 @@ export default function Header() {
               Sign In
             </button>
           </>
-        ))}
+        )}
       </div>
     </header>
   );

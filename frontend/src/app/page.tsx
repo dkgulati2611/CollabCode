@@ -38,6 +38,8 @@ export default function Home() {
   const socketRef = useRef<Socket | null>(null);
   const isRemoteUpdate = useRef(false);
   const [roomMembers, setRoomMembers] = useState<string[]>([]);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const isLeavingRef = useRef(false);
   
   const { user, isAuthenticated } = useAuth();
   const searchParams = useSearchParams();
@@ -62,6 +64,10 @@ export default function Home() {
   }, [searchParams, joined, router]);
 
   const handleBackToHome = () => {
+    if (isLeavingRef.current) return; // Prevent double clicks
+    isLeavingRef.current = true;
+    setIsLeaving(true);
+    
     setJoined(false);
     setRoomId("");
     setCode("");
@@ -76,9 +82,19 @@ export default function Home() {
       url.searchParams.delete("room");
       window.history.replaceState({}, '', url.toString());
     }
+    
+    // Reset the leaving state immediately after state changes
+    setTimeout(() => {
+      setIsLeaving(false);
+      isLeavingRef.current = false;
+    }, 100);
   };
 
   const handleLeaveRoom = () => {
+    if (isLeavingRef.current) return; // Prevent double clicks
+    isLeavingRef.current = true;
+    setIsLeaving(true);
+    
     if (socketRef.current) {
       socketRef.current.disconnect();
     }
@@ -93,6 +109,12 @@ export default function Home() {
       url.searchParams.delete("room");
       window.history.replaceState({}, '', url.toString());
     }
+    
+    // Reset the leaving state immediately after state changes
+    setTimeout(() => {
+      setIsLeaving(false);
+      isLeavingRef.current = false;
+    }, 100);
   };
 
   useEffect(() => {
@@ -211,7 +233,7 @@ export default function Home() {
               
               {isAuthenticated && (
                 <button
-                  onClick={() => router.push('/join')}
+                  onClick={() => router.push('/join?mode=create')}
                   style={{
                     padding: "16px 32px",
                     borderRadius: 12,
@@ -259,19 +281,21 @@ export default function Home() {
               <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
                 <button
                   onClick={handleBackToHome}
+                  disabled={isLeaving}
                   style={{
                     padding: "8px 16px",
                     borderRadius: 8,
-                    background: "#6b7280",
+                    background: isLeaving ? "#9ca3af" : "#6b7280",
                     color: "#fff",
                     fontWeight: 600,
                     fontSize: 14,
                     border: "none",
-                    cursor: "pointer",
-                    transition: "all 0.2s"
+                    cursor: isLeaving ? "not-allowed" : "pointer",
+                    transition: "all 0.2s",
+                    opacity: isLeaving ? 0.6 : 1
                   }}
                 >
-                  ← Back
+                  {isLeaving ? "..." : "← Back"}
                 </button>
                 <span style={{ 
                   padding: "4px 12px", 
@@ -313,19 +337,21 @@ export default function Home() {
                 
                 <button
                   onClick={handleLeaveRoom}
+                  disabled={isLeaving}
                   style={{
                     padding: "8px 16px",
                     borderRadius: 8,
-                    background: "#ef4444",
+                    background: isLeaving ? "#9ca3af" : "#ef4444",
                     color: "#fff",
                     fontWeight: 600,
                     fontSize: 14,
                     border: "none",
-                    cursor: "pointer",
-                    transition: "all 0.2s"
+                    cursor: isLeaving ? "not-allowed" : "pointer",
+                    transition: "all 0.2s",
+                    opacity: isLeaving ? 0.6 : 1
                   }}
                 >
-                  Leave Room
+                  {isLeaving ? "Leaving..." : "Leave Room"}
                 </button>
               </div>
             </div>

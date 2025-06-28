@@ -22,7 +22,6 @@ export default function Header() {
     <header className={styles.header}>
       <span className={styles.logo}>CollabCode</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-        <span className={styles.tagline}>Realtime Collaborative Code Editor</span>
         {isAuthenticated ? (
           <button
             onClick={handleLogout}

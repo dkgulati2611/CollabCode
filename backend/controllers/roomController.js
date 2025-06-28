@@ -58,22 +58,26 @@ const createRoom = async (req, res) => {
 const joinRoom = async (req, res) => {
     try {
         const { roomId, userId, password } = req.body;
-        if (!roomId || !userId || !password) {
-        return res.status(400).json({ error: 'Room ID, user ID, and password are required' });
+        if (!roomId || !userId) {
+        return res.status(400).json({ error: 'Room ID and user ID are required' });
         }
         const room = await prisma.room.findUnique({ where: { roomId } });
         if (!room) {
         return res.status(404).json({ error: 'Room not found' });
-        }
-        if (room.password !== password) {
-        return res.status(401).json({ error: 'Invalid room password' });
         }
         
         // Check if this is a temporary user (starts with 'temp_')
         const isTempUser = userId.startsWith('temp_');
         
         if (isTempUser) {
-          // For temporary users, just add them to the room's userIds
+          // For temporary users, require password
+          if (!password) {
+            return res.status(400).json({ error: 'Password is required for guest users' });
+          }
+          if (room.password !== password) {
+            return res.status(401).json({ error: 'Invalid room password' });
+          }
+          // Add temporary user to room's userIds
           if (!room.userIds.includes(userId)) {
             await prisma.room.update({
               where: { roomId },
@@ -81,17 +85,34 @@ const joinRoom = async (req, res) => {
             });
           }
         } else {
-          // For real users, add user to room's userIds and room to user's roomIds
+          // For real users, check if they own the room or if password matches
           const user = await prisma.user.findUnique({ where: { id: userId } });
           if (!user) {
             return res.status(404).json({ error: 'User not found' });
           }
+          
+          // Check if user owns this room (is in the userIds array)
+          const isOwner = room.userIds.includes(userId);
+          
+          if (!isOwner) {
+            // User doesn't own the room, require password
+            if (!password) {
+              return res.status(400).json({ error: 'Password is required to join this room' });
+            }
+            if (room.password !== password) {
+              return res.status(401).json({ error: 'Invalid room password' });
+            }
+          }
+          
+          // Add user to room's userIds if not already there
           if (!room.userIds.includes(userId)) {
             await prisma.room.update({
               where: { roomId },
               data: { userIds: { push: userId } }
             });
           }
+          
+          // Add room to user's roomIds if not already there
           if (!user.roomIds.includes(roomId)) {
             await prisma.user.update({
               where: { id: userId },

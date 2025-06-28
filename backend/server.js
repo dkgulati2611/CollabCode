@@ -17,6 +17,9 @@ const io = new Server(server, {
   }
 });
 
+// Track room members
+const roomMembers = new Map(); // roomId -> Set of user identifiers
+
 app.use(cors());
 app.use(express.json());
 app.use('/api/auth', authRouter);
@@ -27,16 +30,36 @@ io.on('connection', (socket) => {
   let currentUser = null;
 
   // Handle joining a room
-  socket.on('joinRoom', async (roomId) => {
+  socket.on('joinRoom', async (roomId, userIdentifier = null) => {
     try {
       // Leave previous room if any
       if (currentRoom) {
         socket.leave(currentRoom);
+        // Remove from previous room's members
+        if (roomMembers.has(currentRoom)) {
+          roomMembers.get(currentRoom).delete(currentUser || socket.id);
+          if (roomMembers.get(currentRoom).size === 0) {
+            roomMembers.delete(currentRoom);
+          } else {
+            // Emit updated members list to remaining users
+            io.to(currentRoom).emit('roomMembersUpdate', Array.from(roomMembers.get(currentRoom)));
+          }
+        }
       }
 
       // Join the new room
       socket.join(roomId);
       currentRoom = roomId;
+      currentUser = userIdentifier || socket.id;
+
+      // Add to room members
+      if (!roomMembers.has(roomId)) {
+        roomMembers.set(roomId, new Set());
+      }
+      roomMembers.get(roomId).add(currentUser);
+
+      // Emit updated members list to all users in the room
+      io.to(roomId).emit('roomMembersUpdate', Array.from(roomMembers.get(roomId)));
 
       // Load existing code, language, and output from database
       const room = await prisma.room.findUnique({
@@ -57,7 +80,7 @@ io.on('connection', (socket) => {
         }
       }
 
-      console.log(`User joined room: ${roomId}`);
+      console.log(`User ${currentUser} joined room: ${roomId}`);
     } catch (error) {
       console.error('Error joining room:', error);
     }
@@ -150,7 +173,19 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     if (currentRoom) {
-      console.log(`User left room: ${currentRoom}`);
+      console.log(`User ${currentUser || socket.id} left room: ${currentRoom}`);
+      
+      // Remove from room members
+      if (roomMembers.has(currentRoom)) {
+        roomMembers.get(currentRoom).delete(currentUser || socket.id);
+        if (roomMembers.get(currentRoom).size === 0) {
+          roomMembers.delete(currentRoom);
+        } else {
+          // Emit updated members list to remaining users
+          io.to(currentRoom).emit('roomMembersUpdate', Array.from(roomMembers.get(currentRoom)));
+        }
+      }
+      
       socket.leave(currentRoom);
     }
   });

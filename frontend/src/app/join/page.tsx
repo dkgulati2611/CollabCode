@@ -48,7 +48,7 @@ export default function JoinPage() {
       }
 
       // Navigate to the room
-      router.push(`/?room=${roomId}&joined=true`);
+      router.push(`/room/${roomId}`);
     } catch (error: any) {
       setJoinError(error.message);
     } finally {
@@ -79,7 +79,7 @@ export default function JoinPage() {
       }
 
       // Navigate to the room
-      router.push(`/?room=${roomId}&joined=true`);
+      router.push(`/room/${roomId}`);
     } catch (error: any) {
       setCreateError(error.message);
     } finally {

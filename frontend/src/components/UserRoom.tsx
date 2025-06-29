@@ -9,18 +9,15 @@ type Room = {
 
 type UserRoomsProps = {
   userToken: string;
-  onJoinRoom: (roomId: string, password?: string) => void;
+  userId: string;
+  onJoinRoom: (roomId: string, userId: string, password?: string) => void;
 };
 
-const UserRooms: React.FC<UserRoomsProps> = ({ userToken, onJoinRoom }) => {
+const UserRooms: React.FC<UserRoomsProps> = ({ userToken, userId, onJoinRoom }) => {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [joiningRoom, setJoiningRoom] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchUserRooms();
-  }, [userToken]);
 
   const fetchUserRooms = useCallback(async () => {
     try {
@@ -45,12 +42,16 @@ const UserRooms: React.FC<UserRoomsProps> = ({ userToken, onJoinRoom }) => {
     }
   }, [userToken]);
 
+  useEffect(() => {
+    fetchUserRooms();
+  }, [fetchUserRooms]);
+
   const handleJoinRoom = async (roomId: string) => {
     setJoiningRoom(roomId);
     try {
       // For now, we'll join without password since these are user's own rooms
       // In a real app, you might want to prompt for password or store it
-      onJoinRoom(roomId);
+      onJoinRoom(roomId, userId);
     } catch (err) {
       console.error('Error joining room:', err);
     } finally {

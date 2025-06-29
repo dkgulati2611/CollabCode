@@ -1,5 +1,5 @@
 const express = require('express');
-const { createRoom, joinRoom, getRoom, getUserRooms, getRoomCode } = require('../controllers/roomController');
+const { createRoom, joinRoom, getRoom, getUserRooms, getRoomCode, saveRoomCode } = require('../controllers/roomController');
 const auth = require('../middleware/auth');
 const prisma = require('../utils/prisma');
 
@@ -18,5 +18,8 @@ router.get('/:roomId', getRoom);
 
 // Get room code (public)
 router.get('/:roomId/code', getRoomCode);
+
+// Save room code (public - for auto-save)
+router.post('/:roomId/save', saveRoomCode);
 
 module.exports = router; 

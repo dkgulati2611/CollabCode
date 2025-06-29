@@ -20,15 +20,17 @@ model User {
 }
 
 model Room {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  roomId    String   @unique
-  userIds   String[] // Array of User IDs (manual reference)
-  password  String   @default("123")
-  tokenHash String?
-  code      String?  @default("")
-  language  String   @default("javascript")
-  output    String?  @default("")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  deletedAt DateTime?
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  roomId      String   @unique
+  userIds     String[] // Array of User IDs (manual reference)
+  password    String   @default("123")
+  tokenHash   String?
+  code        String?  @default("")
+  language    String   @default("javascript")
+  output      String?  @default("")
+  files       Json?    // Array of file objects for sandbox
+  currentFile String?  @default("main.js")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
 }

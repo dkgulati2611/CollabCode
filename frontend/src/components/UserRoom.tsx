@@ -29,11 +29,12 @@ const UserRooms: React.FC<UserRoomsProps> = ({ userToken, userId, onJoinRoom }) 
         }
       });
       if (!response.ok) {
-        throw new Error('Failed to fetch rooms');
+        setError('Failed to load your rooms');
       }
-      
-      const data = await response.json();
-      setRooms(data.rooms || []);
+      else {
+        const data = await response.json();
+        setRooms(data.rooms || []);
+      }
     } catch (err) {
       setError('Failed to load your rooms');
       console.error('Error fetching user rooms:', err);

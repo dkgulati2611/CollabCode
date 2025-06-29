@@ -64,13 +64,30 @@ io.on('connection', (socket) => {
       // Load existing code, language, and output from database
       const room = await prisma.room.findUnique({
         where: { roomId: roomId },
-        select: { code: true, language: true, output: true }
+        select: { code: true, language: true, output: true, files: true, currentFile: true }
       });
 
       if (room) {
-        // Send existing code, language, and output to the joining user
-        if (room.code) {
-          socket.emit('codeUpdate', room.code);
+        // Check if room has the new files structure
+        if (room.files && Array.isArray(room.files) && room.files.length > 0) {
+          // Send existing files and current file to the joining user
+          socket.emit('codeUpdate', { 
+            files: room.files, 
+            currentFile: room.currentFile || room.files[0].name 
+          });
+        } else {
+          // Legacy support for single file
+          if (room.code) {
+            socket.emit('codeUpdate', { 
+              files: [{ 
+                name: 'main.js', 
+                content: room.code, 
+                language: room.language || 'javascript',
+                isMain: true 
+              }], 
+              currentFile: 'main.js' 
+            });
+          }
         }
         if (room.language) {
           socket.emit('languageUpdate', room.language);
@@ -86,18 +103,28 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('codeChange', async (newCode) => {
+  socket.on('codeChange', async (data) => {
     if (!currentRoom) return;
     
     try {
-      // Update code in database
+      // Ensure data is valid
+      const safeFiles = data && Array.isArray(data.files) ? data.files : [];
+      const safeCurrentFile = data?.currentFile || 'main.js';
+      
+      // Update files in database
       await prisma.room.update({ 
         where: { roomId: currentRoom }, 
-        data: { code: newCode } 
+        data: { 
+          files: safeFiles,
+          currentFile: safeCurrentFile,
+          // Keep legacy fields for backward compatibility
+          code: safeFiles.length > 0 ? safeFiles[0].content : '',
+          language: safeFiles.length > 0 ? safeFiles[0].language : 'javascript'
+        } 
       });
       
       // Broadcast to other users in the room
-      socket.to(currentRoom).emit('codeUpdate', newCode);
+      socket.to(currentRoom).emit('codeUpdate', { files: safeFiles, currentFile: safeCurrentFile });
     } catch (error) {
       console.error('Error saving code:', error);
     }

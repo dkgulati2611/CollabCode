@@ -161,22 +161,69 @@ const getRoomCode = async (req, res) => {
 
     const room = await prisma.room.findUnique({
       where: { roomId },
-      select: { code: true, language: true, output: true }
+      select: { code: true, language: true, output: true, files: true, currentFile: true }
     });
 
     if (!room) {
       return res.status(404).json({ error: 'Room not found' });
     }
 
-    res.json({ 
-      success: true, 
-      code: room.code || '',
-      language: room.language || 'javascript',
-      output: room.output || ''
-    });
+    // Check if room has the new files structure
+    if (room.files && room.files.length > 0) {
+      res.json({ 
+        success: true, 
+        files: room.files,
+        currentFile: room.currentFile || room.files[0].name,
+        output: room.output || ''
+      });
+    } else {
+      // Legacy support for single file
+      res.json({ 
+        success: true, 
+        code: room.code || '',
+        language: room.language || 'javascript',
+        output: room.output || ''
+      });
+    }
   } catch (error) {
     console.error('Error getting room code:', error);
     res.status(500).json({ error: 'Failed to get room code' });
+  }
+};
+
+const saveRoomCode = async (req, res) => {
+  try {
+    const { roomId } = req.params;
+    const { files, currentFile } = req.body;
+
+    const room = await prisma.room.findUnique({
+      where: { roomId }
+    });
+
+    if (!room) {
+      return res.status(404).json({ error: 'Room not found' });
+    }
+
+    // Ensure files is an array
+    const safeFiles = Array.isArray(files) ? files : [];
+    const safeCurrentFile = currentFile || 'main.js';
+
+    // Update room with new file structure
+    await prisma.room.update({
+      where: { roomId },
+      data: { 
+        files: safeFiles,
+        currentFile: safeCurrentFile,
+        // Keep legacy fields for backward compatibility
+        code: safeFiles.length > 0 ? safeFiles[0].content : '',
+        language: safeFiles.length > 0 ? safeFiles[0].language : 'javascript'
+      }
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error saving room code:', error);
+    res.status(500).json({ error: 'Failed to save room code' });
   }
 };
 
@@ -234,5 +281,6 @@ module.exports = {
   joinRoom,
   getRoom,
   getRoomCode,
+  saveRoomCode,
   getUserRooms
 };
